@@ -3,7 +3,7 @@
 """
 from functools import lru_cache
 
-from . import du_json
+from dianji import du_json
 
 QIAN_GUAXU = 1
 KUN_GUAXU = 2
@@ -11,7 +11,7 @@ KUN_GUAXU = 2
 
 @lru_cache(maxsize=1)
 def du_zhouyi() -> dict:
-    shuju = du_json("zhouyi.json")
+    shuju = du_json("yijing/zhouyi.json")
     if len(shuju) != 64:
         raise RuntimeError(f"zhouyi data is incomplete: {len(shuju)} hexagrams")
     return {int(k): v for k, v in shuju.items()}

@@ -22,6 +22,30 @@ services:
     command: redis-server /etc/redis.conf
     logging: *default-logging
 
+  wtian-mysql:
+    container_name: wtian-mysql
+    image: mysql:8.0
+    restart: unless-stopped
+    # 只给宿主机本机连（排障用）；容器之间用 compose 网络
+    ports:
+      - "127.0.0.1:13307:3306"
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: "${MYSQL_DB:-wtian}"
+      MYSQL_USER: "${MYSQL_USER:-wtian}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?MYSQL_PASSWORD is required in .env}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}"
+      TZ: "Asia/Shanghai"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging: *default-logging
+
   wtian-api:
     container_name: wtian-api
     image: "${API_IMAGE:-crpi-73k11wlq0reghi4z.cn-shenzhen.personal.cr.aliyuncs.com/litm/wtian-api}:${API_TAG:-latest}"
@@ -41,6 +65,17 @@ services:
       # 白名单 IP 不受每日次数限制，逗号分隔
       WHITELIST_IPS: "${WHITELIST_IPS:-127.0.0.1}"
       ACCESS_LIMIT_PER_DAY: "${ACCESS_LIMIT_PER_DAY:-10}"
+      # 后台数据（会员、会话、广告位）
+      MYSQL_HOST: "wtian-mysql"
+      MYSQL_PORT: "3306"
+      MYSQL_USER: "${MYSQL_USER:-wtian}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?MYSQL_PASSWORD is required in .env}"
+      MYSQL_DB: "${MYSQL_DB:-wtian}"
+      # 管理员账号与 PBKDF2 密码摘要（python -m apps.auth.mima 生成）
+      ADMIN_USER: "${ADMIN_USER:?ADMIN_USER is required in .env}"
+      ADMIN_PASSWORD_HASH: "${ADMIN_PASSWORD_HASH:?ADMIN_PASSWORD_HASH is required in .env}"
+      SESSION_TTL_DAYS: "${SESSION_TTL_DAYS:-7}"
+      COOKIE_SECURE: "1"
     command: ["gunicorn", "-w", "2", "-k", "uvicorn.workers.UvicornWorker", "main:app", "--bind", "0.0.0.0:8000", "--graceful-timeout", "30"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/docs', timeout=3)"]
@@ -49,7 +84,10 @@ services:
       retries: 3
       start_period: 20s
     depends_on:
-      - wtian-redis
+      wtian-redis:
+        condition: service_started
+      wtian-mysql:
+        condition: service_healthy
     logging: *default-logging
 
   wtian-nginx:

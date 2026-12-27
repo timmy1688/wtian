@@ -2,7 +2,7 @@
 动爻取用：按动爻数量决定以哪段经文为占断主体，依朱熹《易学启蒙·考变占》。
 规则在此判定，经文原文从典籍层《周易》数据中取。
 """
-from dianji.zhouyi import KUN_GUAXU, QIAN_GUAXU, qu_gua
+from dianji.yuanwen.yijing.zhouyi import KUN_GUAXU, QIAN_GUAXU, qu_gua
 
 
 def _yaoci(gua: dict, weizhi: int) -> dict:

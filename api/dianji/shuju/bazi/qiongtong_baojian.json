@@ -1,10 +1,16 @@
 {
  "yuanxinxi": {
   "shuming": "穷通宝鉴",
+  "bieming": [],
+  "menlei": "bazi",
   "banben": "维基文库录入本",
   "laiyuan": "https://zh.wikisource.org/wiki/穷通宝鉴",
+  "oldid": [
+   2294674
+  ],
   "xuke": "古籍原文属公有领域；录入文本取自维基文库（CC BY-SA 4.0），已繁转简并截取。",
-  "goujian_riqi": "2026-11-01",
+  "goujian_riqi": "2026-12-27",
+  "goujianqi": "dianji.zhengli.bazi.qiongtong",
   "guolv_ci": [
    "夭",
    "寿",
@@ -91,7 +97,8 @@
    "立业",
    "名显",
    "异途"
-  ]
+  ],
+  "sha256": "9c23097695299573735c0ff2ad184eed4fbbd35b1061088d826509dce9d88ff5"
  },
  "rigan": {
   "甲": {

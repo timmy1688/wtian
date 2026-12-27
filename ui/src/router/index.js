@@ -3,6 +3,8 @@ import Bazi from '../components/BaziView.vue';
 import Gua from '../components/GuaView.vue';
 import Home from '../components/HomeView.vue';
 import Ops from '../components/OpsView.vue';
+import Admin from '../components/AdminView.vue';
+import Login from '../components/LoginView.vue';
 
 const SITE_NAME = '问天';
 
@@ -34,6 +36,18 @@ const routes = [
     name: 'Ops',
     component: Ops,
     meta: { title: '记数' },
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: Login,
+    meta: { title: '登录' },
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: Admin,
+    meta: { title: '后台' },
   },
   {
     path: '/:pathMatch(.*)*',

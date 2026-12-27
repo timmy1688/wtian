@@ -91,6 +91,7 @@ export async function postStream(path, body, { onDelta, signal } = {}) {
       response = await fetch(`${API_BASE_URL}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        credentials: 'include',
         body: JSON.stringify(body),
         signal: controller.signal,
       });

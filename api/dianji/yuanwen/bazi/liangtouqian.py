@@ -4,7 +4,7 @@
 from functools import lru_cache
 from typing import Optional
 
-from . import du_json
+from dianji import du_json
 
 # 关注方向 → 该格六亲诗中最相关的一首
 GUANZHU_LIUQIN = {
@@ -19,7 +19,7 @@ GUANZHU_LIUQIN = {
 
 @lru_cache(maxsize=1)
 def du_liangtouqian() -> dict:
-    return du_json("liangtouqian.json")
+    return du_json("bazi/liangtouqian.json")
 
 
 def cha_ge(nian_gan: str, shizhu: str) -> Optional[dict]:

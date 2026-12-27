@@ -1,7 +1,7 @@
 """
 把卦象与取用经文渲染为提示词中的 <卦象> 数据块。
 """
-from dianji.zhouyi import qu_gua
+from dianji.yuanwen.yijing.zhouyi import qu_gua
 from suanfa.quyong import qu_jingwen
 from utils.prompting import sanitize_question
 

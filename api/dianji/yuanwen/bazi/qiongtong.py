@@ -4,7 +4,7 @@
 from functools import lru_cache
 from typing import Optional
 
-from . import du_json
+from dianji import du_json
 
 YUEFEN_JIJIE = {1: "春", 2: "春", 3: "春", 4: "夏", 5: "夏", 6: "夏",
                 7: "秋", 8: "秋", 9: "秋", 10: "冬", 11: "冬", 12: "冬"}
@@ -14,7 +14,7 @@ YUEFEN_HANZI = {1: "正", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六",
 
 @lru_cache(maxsize=1)
 def du_qiongtong() -> dict:
-    return du_json("qiongtong_baojian.json")
+    return du_json("bazi/qiongtong_baojian.json")
 
 
 def qu_tiaohou(rigan: str, yue: int) -> Optional[dict]:

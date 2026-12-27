@@ -1,5 +1,5 @@
 """
-构建《鬼谷子两头钳》数据 dianji/liangtouqian.json（只在维护数据时运行，线上不依赖本脚本）。
+构建《鬼谷子两头钳》数据 dianji/shuju/bazi/liangtouqian.json（只在维护数据时运行，线上不依赖本脚本）。
 
 来源：古籍原文属公有领域。正文取自 enter.tw 逐格录入本（年干时干 100 格，每格一页）；
 卦名、星名取自韩国朗月命理学堂（nangwol.com）录入的全本，并用它逐格比对「判断」以发现错挂、漏录（该本缺丁庚一格，另据 getit01 录入本补卦名、星名）。
@@ -7,7 +7,7 @@
 （诗中「孤鸿」「夭桃」一类属意象，诗不以「孤」字过滤）。
 
     pip install opencc-python-reimplemented   # 仅构建时需要
-    cd api && python -m dianji.goujian_liangtouqian [--huancun /tmp/ltq_cache]
+    cd api && python -m dianji.zhengli bazi.liangtouqian [--huancun /tmp/ltq_cache]
 """
 import argparse
 import difflib
@@ -19,13 +19,11 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .goujian import FENJU, JINYONG_CI, guifan, xie_json
+from dianji.zhengli.gongju import FENJU, JINYONG_CI, guifan, xie_shuju
 
 ZHENGWEN_URL = "https://enter.tw/{bianhao:03d}.htm"
 JIAODUI_URL = "https://nangwol.com/post/4921"
 USER_AGENT = "wtian-classics-builder/1.0 (https://github.com/timmy1688/wtian)"
-MULU = Path(__file__).resolve().parent
-LIANGTOUQIAN_WENJIAN = MULU / "liangtouqian.json"
 QINGQIU_JIANGE = 0.5
 XUKE = "古籍原文属公有领域；正文据 enter.tw 录入本，卦名、星名据韩国朗月命理学堂录入本，已繁转简并删去宿命断语。"
 
@@ -182,10 +180,10 @@ def zhengli_ge(jian: str, zhengwen: dict, jiaodui: dict) -> tuple:
     }, tishi
 
 
-def main() -> int:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--huancun", default="/tmp/ltq_cache", help="directory caching raw pages")
-    huancun = Path(parser.parse_args().huancun)
+    huancun = Path(parser.parse_args(argv).huancun)
     huancun.mkdir(parents=True, exist_ok=True)
 
     jiaodui_ben = jiexi_jiaodui(zhua(JIAODUI_URL, huancun / "nangwol_4921.html"))
@@ -198,9 +196,9 @@ def main() -> int:
         ge[jian], ge_tishi = zhengli_ge(jian, jiexi_zhengwen(yeman, jian), jiaodui)
         tishi += ge_tishi
 
-    xie_json(LIANGTOUQIAN_WENJIAN, {
+    xie_shuju("bazi/liangtouqian.json", {
         "yuanxinxi": {
-            "shuming": "鬼谷子两头钳", "bieming": ["鬼谷子分定经", "两头钳分定经"],
+            "shuming": "鬼谷子两头钳", "bieming": ["鬼谷子分定经", "两头钳分定经"], "menlei": "bazi", "goujianqi": "dianji.zhengli.bazi.liangtouqian",
             "qufa": "年干配时干取格（共一百格），再按时柱取断语",
             "laiyuan": ["https://enter.tw/001.htm … 100.htm", JIAODUI_URL, "https://www.getit01.com/p201806092847331/"],
             "xuke": XUKE, "goujian_riqi": date.today().isoformat(),
@@ -212,7 +210,7 @@ def main() -> int:
         print("  note:", item)
     shanguo = sum(g["panduan_shanguo"] for g in ge.values())
     shiqi = sum(len(LIUQIN) - len(g["liuqin"]) for g in ge.values())
-    print(f"wrote {LIANGTOUQIAN_WENJIAN.name}: {len(ge)} entries; verdicts trimmed {shanguo}, poems dropped {shiqi}")
+    print(f"wrote liangtouqian.json: {len(ge)} entries; verdicts trimmed {shanguo}, poems dropped {shiqi}")
     return 0
 
 

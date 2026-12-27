@@ -30,16 +30,30 @@
             </router-link>
           </nav>
 
-          <a
-            href="https://github.com/timmy1688/wtian"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="github-link"
-            title="访问 GitHub 项目"
-            aria-label="访问 GitHub 项目"
-          >
-            <GithubOutlined />
-          </a>
+          <div class="header-actions">
+            <template v-if="auth.unlimited">
+              <router-link
+                :to="{ name: auth.role === 'admin' ? 'Admin' : 'Login' }"
+                class="member-chip"
+                :title="auth.role === 'admin' ? '进入管理后台' : '已登录会员'"
+              >
+                <span class="member-chip__name">{{ authDisplayName }}</span>
+                <span class="member-chip__tag">{{ auth.role === 'admin' ? '管理员' : '会员 · 无限次' }}</span>
+              </router-link>
+              <button type="button" class="header-logout" title="退出登录" @click="handleLogout">退出</button>
+            </template>
+            <router-link v-else :to="{ name: 'Login' }" class="header-login">会员登录</router-link>
+            <a
+              href="https://github.com/timmy1688/wtian"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="github-link"
+              title="访问 GitHub 项目"
+              aria-label="访问 GitHub 项目"
+            >
+              <GithubOutlined />
+            </a>
+          </div>
         </div>
       </header>
 
@@ -62,6 +76,8 @@
           </p>
           <p class="footer-note footer-beian">
             <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{{ ICP_BEIAN }}</a>
+            ·
+            <router-link :to="{ name: 'Admin' }" class="footer-admin">{{ adminEntryLabel }}</router-link>
           </p>
         </div>
       </footer>
@@ -84,13 +100,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { theme } from 'ant-design-vue';
 import { GithubOutlined } from '@ant-design/icons-vue';
 import { useRoute } from 'vue-router';
 import { useWindowSize } from '@vueuse/core';
 import zhCN from 'ant-design-vue/es/locale/zh_CN';
 import TaijiSymbol from './components/common/TaijiSymbol.vue';
+import { auth, loadAuth } from './composables/useAuth';
 
 const MOBILE_BREAKPOINT = 768;
 const ICP_BEIAN = '粤ICP备2025410144号';
@@ -131,6 +148,13 @@ const navItems = [
 ];
 
 const isActive = (routeName) => route.name === routeName;
+
+const authDisplayName = computed(() => auth.displayName || auth.username || '');
+const adminEntryLabel = computed(() => (auth.role === 'admin' ? '后台' : '登录'));
+
+onMounted(() => {
+  loadAuth();
+});
 </script>
 
 <style scoped>
@@ -236,6 +260,64 @@ const isActive = (routeName) => route.name === routeName;
   width: 16px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.3s var(--ease), color 0.3s var(--ease);
+}
+
+.member-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.member-chip__tag {
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+
+.header-login {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.3s var(--ease);
+}
+
+.header-login:hover {
+  color: var(--accent);
+}
+
+.header-logout {
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.3s var(--ease);
+}
+
+.header-logout:hover {
+  color: var(--text);
+}
+
 .github-link {
   display: flex;
   align-items: center;
@@ -300,6 +382,10 @@ const isActive = (routeName) => route.name === routeName;
 
 .footer-note a:hover {
   color: var(--text);
+}
+
+.footer-admin {
+  color: var(--text-muted) !important;
 }
 
 .footer-beian {

@@ -59,6 +59,26 @@ def nongli_miaoshu(shike: datetime) -> str:
             f"{nongli.getDayInChinese()} {qiu_shichen(shike.hour)}")
 
 
+def nongli_riqi(shike: datetime) -> dict:
+    """农历生日信息：生年干支（以正月初一为界）、农历月日（闰月单独标出）与出生时支。"""
+    nongli = _nongli(shike)
+    yue = nongli.getMonth()
+    return {
+        "year": nongli.getYear(),
+        "year_ganzhi": nongli.getYearInGanZhi(),
+        "month": abs(yue),
+        "day": nongli.getDay(),
+        "is_leap": yue < 0,
+        "hour_zhi": DIZHI[((shike.hour + 1) // 2) % 12],
+        "miaoshu": nongli_miaoshu(shike),
+    }
+
+
+def nongli_nian(riqi: date) -> int:
+    """某公历日期所在农历年的年份（以正月初一为界）。"""
+    return Solar.fromYmd(riqi.year, riqi.month, riqi.day).getLunar().getYear()
+
+
 def nongli_zhuan_gongli(riqi_str: str, shi_runyue: bool = False) -> datetime:
     """
     农历 "YYYYMMDD HH" 转公历。

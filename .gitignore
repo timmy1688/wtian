@@ -31,3 +31,6 @@ pnpm-debug.log*
 
 # LLM eval outputs
 api/evals/output/
+
+# 本地开发服务进程文件与日志
+.service/

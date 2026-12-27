@@ -4,9 +4,9 @@
 不用向量检索：日干、月令、强弱、冲合、年干时干、关注方向本身就是精确的索引键，
 同一命盘每次取到的原文相同，便于评测校验模型引用是否出自所给原文。
 """
-from .ditiansui import cha_tiao, tiangan_lun
-from .liangtouqian import liangtouqian_duan
-from .qiongtong import qu_tiaohou
+from dianji.yuanwen.bazi.ditiansui import cha_tiao, tiangan_lun
+from dianji.yuanwen.bazi.liangtouqian import liangtouqian_duan
+from dianji.yuanwen.bazi.qiongtong import qu_tiaohou
 
 # 月支 → 月序（寅月为正月）
 YUEZHI_YUEXU = {"寅": 1, "卯": 2, "辰": 3, "巳": 4, "午": 5, "未": 6,

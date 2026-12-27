@@ -45,6 +45,12 @@ async def ji(field: str) -> None:
         logger.exception("ops count failed field=%s", field)
 
 
+async def ji_duoge(*fields: str) -> None:
+    """给今天的多项各加一。失败时吞掉异常。"""
+    for field in fields:
+        await ji(field)
+
+
 async def du_qu(redis, today) -> dict:
     """读出保留期内每一天的原始计数。没有键的日子不放进结果。"""
     days = [today - timedelta(days=i) for i in range(BAOLIU_TIAN)]
@@ -64,4 +70,4 @@ async def qu_huizong(redis, now=None) -> dict:
     return huizong(await du_qu(redis, today), today)
 
 
-__all__ = ["ji", "jia", "qu_huizong", "shanghai_today", "ye_mian_ziduan"]
+__all__ = ["ji", "ji_duoge", "jia", "qu_huizong", "shanghai_today", "ye_mian_ziduan"]

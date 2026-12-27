@@ -13,7 +13,9 @@ ZI_DUAN = {
     "gua": "open_gua",
 }
 JICHU_ZI = ("open_home", "open_bazi", "open_gua", "paipan", "qigua",
-            "xiangpi_bazi", "xiangpi_gua", "blocked")
+            "xiangpi_bazi", "xiangpi_gua", "blocked",
+            # 会员与广告相关计数：只计次数，不参与 /ops 的固定汇总口径
+            "member_xiangpi", "login", "login_fail", "login_blocked", "ad_show", "ad_click")
 JIN_RI = 30
 LIU_YUE = 6
 

@@ -1,5 +1,6 @@
 from fastapi import Depends,Request
 from redis import asyncio as aioredis
+from starlette.concurrency import run_in_threadpool
 from utils.redis_tools import get_redis
 import os,time
 from utils.logs import logger
@@ -7,9 +8,18 @@ from utils.logs import logger
 WHITELIST_IPS = os.getenv("WHITELIST_IPS", "").split(",")
 ACCESS_LIMIT_PER_DAY = int(os.getenv("ACCESS_LIMIT_PER_DAY", 1))  # 默认值为1
 
+async def _dangqian_huiyuan(request: Request):
+    """当前请求是否带着有效的管理员/会员会话。数据库不可用时按未登录处理。"""
+    try:
+        from apps.auth.session import qu_dangqian
+        return await run_in_threadpool(qu_dangqian, request)
+    except Exception:
+        logger.exception("session check failed")
+        return None
+
 async def check_ip_access(request: Request, redis: aioredis.Redis = Depends(get_redis)):
-    
-    """检查 IP 访问限制"""
+
+    """检查 IP 访问限制；管理员和有效会员不受每日次数限制"""
     client_ip = request.headers.get("x-real-ip") or request.client.host
     # print(f"ip: {client_ip}")
     logger.info(f"WHITELIST_IPS: {WHITELIST_IPS}")
@@ -20,8 +30,17 @@ async def check_ip_access(request: Request, redis: aioredis.Redis = Depends(get_
             "message": "白名单成员不限制访问",
         }
 
+    dangqian = await _dangqian_huiyuan(request)
+    if dangqian and dangqian.get("role") in ("member", "admin"):
+        return {
+            "status": "success",
+            "message": "会员不限制访问",
+            "member": True,
+            "role": dangqian["role"],
+        }
+
     redis_key = f"ip_access:{client_ip}:{time.strftime('%Y%m%d')}"
-    
+
     access_count = await redis.get(redis_key)
     # print(f"访问次数{access_count}")
     logger.info(f"访问次数{access_count}")

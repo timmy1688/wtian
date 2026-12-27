@@ -4,14 +4,14 @@
 from functools import lru_cache
 from typing import Optional
 
-from . import du_json
+from dianji import du_json
 
 TIANGAN_LUN = "02"
 
 
 @lru_cache(maxsize=1)
 def du_ditiansui() -> dict:
-    return du_json("ditiansui.json")
+    return du_json("bazi/ditiansui.json")
 
 
 def _chuchu(pian: dict) -> str:

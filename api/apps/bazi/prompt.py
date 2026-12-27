@@ -1,7 +1,9 @@
 """
-把程序推算的命盘渲染为提示词中的 <命盘> 数据块，并附上按命盘检索的 <典籍> 原文。
+把程序推算的命盘渲染为提示词中的 <命盘> 数据块，并附上按命盘检索的 <典籍> 原文；
+有出生时间时另附 <紫微命盘> 与 <紫微典籍> 作为补充参看。
 """
-from dianji.jiansuo import jiansuo_dianji
+from dianji.jiansuo.bazi import jiansuo_dianji
+from dianji.jiansuo.ziwei import ziwei_jiansuo
 
 FOCUS_KEYS = {
     "综合运势": "overall",
@@ -115,11 +117,77 @@ def render_classics(passages: list) -> str:
     return "\n".join(lines)
 
 
-def render_user_message(chart: dict, focus: str) -> str:
-    passages = jiansuo_dianji(chart, FOCUS_KEYS.get(focus, "overall"))
+def _star_label(star: dict) -> str:
+    tags = [star.get("miaowang") or ""]
+    if star.get("hua"):
+        tags.append(f"化{star['hua']}")
+    tags = [t for t in tags if t]
+    return f"{star['name']}（{'·'.join(tags)}）" if tags else star["name"]
+
+
+def render_ziwei(pan: dict) -> str:
+    lines = [
+        "<紫微命盘>",
+        f"农历：{pan['nongli_birth']}；年干支 {pan['year_ganzhi']}；{pan['gender']}命；五行局 {pan['wuxing_ju']}",
+        f"命宫：{pan['ming_gong']['ganzhi']}（{pan['ming_gong']['branch']}宫）；"
+        f"身宫：{pan['shen_gong']['palace']}宫 {pan['shen_gong']['ganzhi']}（{pan['shen_gong']['branch']}宫）；"
+        f"命主 {pan['ming_zhu']}，身主 {pan['shen_zhu']}",
+        "生年四化：" + "、".join(f"{star}化{hua}" for star, hua in pan["sihua"].items()),
+        "十二宫（主星括号内为庙旺与生年四化）：",
+    ]
+    for palace in pan["palaces"]:
+        if palace["main_stars"]:
+            main = "、".join(_star_label(s) for s in palace["main_stars"])
+        else:
+            main = f"无主星（借对宫{palace['borrow']['palace']}：{_join(palace['borrow']['stars'])}）"
+        aux = "、".join(
+            f"{s['name']}" + (f"化{s['hua']}" if s.get("hua") else "") for s in palace["aux_stars"]
+        )
+        marks = []
+        if palace["is_ming"]:
+            marks.append("命宫")
+        if palace["is_shen"]:
+            marks.append("身宫")
+        daxian = palace["daxian"]
+        marks.append(f"大限{daxian['start_age']}-{daxian['end_age']}岁" + ("（当前）" if daxian["current"] else ""))
+        lines.append(
+            f"- {palace['name']}（{palace['ganzhi']}）：主星 {main}；辅星 {aux or '无'}；{'，'.join(marks)}"
+        )
+    current = pan.get("current_daxian")
+    if current:
+        lines.append(f"当前大限：{current['palace']}宫（{current['start_age']}-{current['end_age']}岁）")
+    else:
+        lines.append(f"当前尚未起大限（{pan['qiyun_age']}岁起限）")
+    liunian = pan["liunian"]
+    liunian_main = "、".join(liunian["main_stars"]) or f"无主星（借对宫：{_join(liunian['borrow_stars'])}）"
+    lines.append(
+        f"流年：{liunian['year']} {liunian['ganzhi']}年，流年命宫在{liunian['palace']}（{liunian['branch']}），"
+        f"主星 {liunian_main}；流年四化："
+        + "、".join(f"{star}化{hua}" for star, hua in liunian["sihua"].items())
+    )
+    lines.append("</紫微命盘>")
+    return "\n".join(lines)
+
+
+def render_ziwei_classics(passages: list) -> str:
+    if not passages:
+        return ""
+    lines = ["<紫微典籍>"]
+    lines.extend(f"- 《{passage['chuchu']}》原文：{passage['wen']}" for passage in passages)
+    lines.append("</紫微典籍>")
+    return "\n".join(lines)
+
+
+def render_user_message(chart: dict, focus: str, ziwei: dict = None) -> str:
+    key = FOCUS_KEYS.get(focus, "overall")
+    passages = jiansuo_dianji(chart, key)
+    ziwei_blocks = []
+    if ziwei:
+        ziwei_blocks = [render_ziwei(ziwei), render_ziwei_classics(ziwei_jiansuo(ziwei, key))]
     return "\n".join(filter(None, [
         render_chart(chart),
         render_classics(passages),
+        *ziwei_blocks,
         "<求问>",
         f"关注方向：{focus}",
         "</求问>",

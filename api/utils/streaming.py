@@ -12,7 +12,8 @@ from typing import AsyncIterator
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import BaseMessage
 
-from utils.commom import chat, logger
+from utils.llm import chat
+from utils.logs import logger
 
 SSE_HEADERS = {
     # no-transform stops intermediaries (dev-server compression, CDNs) from buffering chunks to compress them

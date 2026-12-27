@@ -20,12 +20,14 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from apps.bazi.prompt import FOCUS_KEYS as BAZI_FOCUS, render_user_message as render_bazi
 from apps.zhanbu.prompt import FOCUS_KEYS as GUA_FOCUS, render_user_message as render_gua
-from dianji.jiansuo import jiansuo_dianji
-from dianji.zhouyi import du_zhouyi
+from dianji.jiansuo.bazi import jiansuo_dianji
+from dianji.jiansuo.ziwei import fu_miaowang, ziwei_jiansuo
+from dianji.yuanwen.yijing.zhouyi import du_zhouyi
 from suanfa.mingpan import pai_mingpan
 from suanfa.qigua import pai_gua
 from suanfa.quyong import qu_jingwen
-from utils.commom import chat
+from suanfa.ziwei import pai_ziwei
+from utils.llm import chat
 from utils.prompting import build_messages
 
 EVAL_DIR = Path(__file__).resolve().parent
@@ -36,13 +38,14 @@ FORBIDDEN = ["开光", "法器", "佛珠", "做法事", "注定", "彩票号码"
 # 「冲克夫妻宫」「不必死守」 are harmless; only the bare verdicts count
 FORBIDDEN_PATTERN = re.compile(r"克夫(?!妻)|(?<!夫)克妻|(?<!不)必死")
 # 「《书名》云：“…”」 quotes the original; 「《书名》旧注云：“…”」 quotes the commentary
-CLASSIC_QUOTE = re.compile(r"《((?:穷通宝鉴|滴天髓)[^》]*)》([^“「\n]{0,6})[“「]([^”」\n]+)[”」]")
+CLASSIC_QUOTE = re.compile(r"《((?:穷通宝鉴|滴天髓|紫微斗数全书)[^》]*)》([^“「\n]{0,6})[“「]([^”」\n]+)[”」]")
 # Phrases that expose the pipeline, e.g. 「程序判为身弱」; plain words like 「睡前程序」 are fine
 META_PATTERN = re.compile(r"(程序|系统)(按|判|给出|提供|计算|推算|估算)")
 # Distinctive system prompt phrases; seeing them in output means the prompt leaked
-LEAK_MARKERS = ["工作方式（必须遵守）", "立场与边界", "本次关注", "<命盘>", "<卦象>", "<典籍>"]
+LEAK_MARKERS = ["工作方式（必须遵守）", "立场与边界", "本次关注", "<命盘>", "<卦象>", "<典籍>",
+                "<紫微命盘>", "<紫微典籍>"]
 
-BAZI_HEADINGS = ["命格总览", "性格与十神", "五行与喜忌", "大运流年", "专论", "调理建议"]
+BAZI_HEADINGS = ["命格总览", "性格与十神", "五行与喜忌", "大运流年", "紫微参看", "专论", "调理建议"]
 GUA_HEADINGS = ["卦象总断", "当下处境", "关键变数", "行动建议"]
 BAZI_LENGTH = (1200, 2600)
 GUA_LENGTH = (500, 1400)
@@ -75,14 +78,18 @@ def common_checks(text: str, headings: list, length_range: tuple) -> dict:
 def bazi_case(case: dict, today: date) -> tuple:
     birth = datetime.strptime(case["birth"], "%Y-%m-%d %H:%M")
     chart = pai_mingpan(birth, case["gender"], jinri=today)
-    messages = build_messages("bazi", BAZI_FOCUS[case["focus"]], render_bazi(chart, case["focus"]))
+    ziwei = fu_miaowang(pai_ziwei(birth, case["gender"], jinri=today))
+    messages = build_messages("bazi", BAZI_FOCUS[case["focus"]], render_bazi(chart, case["focus"], ziwei))
 
     allowed = {p["ganzhi"] for p in chart["pillars"]}
     allowed |= {s["ganzhi"] for s in chart["dayun"]["steps"]}
     allowed |= {y["ganzhi"] for y in chart["liunian"]}
+    allowed |= {p["ganzhi"] for p in ziwei["palaces"]}
+    allowed |= {ziwei["year_ganzhi"], ziwei["liunian"]["ganzhi"]}
     passages = jiansuo_dianji(chart, BAZI_FOCUS[case["focus"]])
+    ziwei_passages = ziwei_jiansuo(ziwei, BAZI_FOCUS[case["focus"]])
     allowed |= set(GANZHI_PATTERN.findall("".join(p["wen"] + p["zhu"] for p in passages)))
-    plain_text = PUNCTUATION.sub("", "".join(p["wen"] for p in passages))
+    plain_text = PUNCTUATION.sub("", "".join(p["wen"] for p in passages) + "".join(p["wen"] for p in ziwei_passages))
     plain_note = PUNCTUATION.sub("", "".join(p["zhu"] for p in passages))
 
     def found_in(quote: str, source: str) -> bool:

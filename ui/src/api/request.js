@@ -5,6 +5,8 @@ import { API_BASE_URL } from './config';
 const http = axios.create({
   baseURL: API_BASE_URL,
   timeout: 120000,
+  // 登录态在 HttpOnly Cookie 里；跨域调试时也要带上
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -27,7 +29,10 @@ export function getErrorMessage(error, fallback = '请求失败，请稍后再�
   if (!error.response) {
     return '网络连接异常，请检查网络后重试';
   }
-  const { status } = error.response;
+  const { status, data } = error.response;
+  if (status === 401) {
+    return getServerMessage(data) || '请先登录';
+  }
   if (status === 422) {
     return '输入信息格式有误，请检查后重试';
   }

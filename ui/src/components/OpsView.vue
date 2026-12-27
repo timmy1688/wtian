@@ -1,8 +1,8 @@
 <template>
   <div class="page ops-page">
-    <header class="ops-head">
-      <h1 class="ops-head__title">记数</h1>
-      <p class="ops-head__note">按上海时间分日。只记次数，不记生辰、问题、卦爻和解读。</p>
+    <header v-if="showHead" class="ops-head">
+      <h1 class="ops-head__title">{{ heading }}</h1>
+      <p class="ops-head__note">{{ note }}</p>
     </header>
 
     <p v-if="error" class="ops-state">{{ error }}</p>
@@ -18,6 +18,25 @@
             <span v-for="part in item.parts" :key="part.label">{{ part.label }} {{ part.value }}</span>
           </p>
         </article>
+      </section>
+
+      <section v-if="report.members" class="block" aria-label="会员与广告">
+        <h2 class="block__title">会员与广告（今日 / 近三十日）</h2>
+        <div class="member-grid">
+          <div class="member-stat">
+            <span class="member-stat__label">会员总数</span>
+            <span class="member-stat__value">{{ report.members.total ?? '—' }}</span>
+          </div>
+          <div class="member-stat">
+            <span class="member-stat__label">有效会员</span>
+            <span class="member-stat__value">{{ report.members.enabled ?? '—' }}</span>
+          </div>
+          <div v-for="item in memberItems" :key="item.key" class="member-stat">
+            <span class="member-stat__label">{{ item.label }}</span>
+            <span class="member-stat__value">{{ report.members.today[item.key] }} / {{ report.members.counts[item.key] }}</span>
+          </div>
+        </div>
+        <p class="block__note">{{ report.members.note }}</p>
       </section>
 
       <section class="block">
@@ -142,8 +161,35 @@
 import { computed, onMounted, ref } from 'vue';
 import http from '../api/request';
 
+const props = defineProps({
+  endpoint: {
+    type: String,
+    default: '/ops/stats',
+  },
+  heading: {
+    type: String,
+    default: '记数',
+  },
+  note: {
+    type: String,
+    default: '按上海时间分日。只记次数，不记生辰、问题、卦爻和解读。',
+  },
+  showHead: {
+    type: Boolean,
+    default: true,
+  },
+});
+
 const report = ref(null);
 const error = ref('');
+const memberItems = [
+  { key: 'member_xiangpi', label: '会员详批' },
+  { key: 'login', label: '登录成功' },
+  { key: 'login_fail', label: '登录失败' },
+  { key: 'login_blocked', label: '登录限速' },
+  { key: 'ad_show', label: '广告展示' },
+  { key: 'ad_click', label: '广告点击' },
+];
 
 const lineSeries = [
   { key: 'open', label: '打开', color: '#7c766c' },
@@ -202,7 +248,7 @@ const monthH = (value) => plot.bottom - monthY(value);
 
 onMounted(async () => {
   try {
-    const { data } = await http.get('/ops/stats');
+    const { data } = await http.get(props.endpoint);
     report.value = data;
   } catch (err) {
     error.value = '记数没有读到';
@@ -275,6 +321,34 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.member-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line-soft);
+  background: var(--line-soft);
+}
+
+.member-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--bg);
+}
+
+.member-stat__label {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+}
+
+.member-stat__value {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
 .block {
@@ -361,6 +435,10 @@ onMounted(async () => {
 @media (max-width: 768px) {
   .ops-head__title {
     font-size: 28px;
+  }
+
+  .member-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .nums {

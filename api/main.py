@@ -7,6 +7,9 @@ from utils import middleware,exceptions,redis_tools
 from fastapi.middleware.cors import CORSMiddleware
 from apps.bazi.view import app as bazi_app
 from apps.ops.view import app as ops_app
+from apps.auth.view import app as auth_app
+from apps.admin.view import app as admin_app
+from apps.ads.view import app as ads_app
 from apps.zhanbu.view import app as zhanbu_app
 
 
@@ -67,6 +70,16 @@ def create_app() -> FastAPI:
     app.include_router(bazi_app)
     app.include_router(zhanbu_app)
     app.include_router(ops_app)
+    app.include_router(auth_app)
+    app.include_router(admin_app)
+    app.include_router(ads_app)
+    @app.on_event("startup")
+    async def _qidong():
+        # 后台功能建表；数据库暂时不可用不阻塞启动，首次请求时会再试
+        from starlette.concurrency import run_in_threadpool
+        from utils.mysql_tools import init_jianku
+        await run_in_threadpool(init_jianku)
+
     _mount_pages(app)
 
     return app

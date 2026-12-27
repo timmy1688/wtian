@@ -233,6 +233,65 @@
           <p class="liangtou__source">据《鬼谷子两头钳》以年干、时干取格，民间命书，诗意仅供参照</p>
         </div>
 
+        <div v-if="ziwei" class="ziwei">
+          <div class="ziwei__head">
+            <span class="ziwei__title">紫微斗数</span>
+            <span class="ziwei__hint">
+              {{ ziwei.wuxing_ju }} · 命宫 {{ ziwei.ming_gong.ganzhi }} · 身宫{{ ziwei.shen_gong.palace }} {{ ziwei.shen_gong.branch }}
+            </span>
+          </div>
+          <div class="ziwei-wrap">
+            <div class="ziwei-grid" role="table" aria-label="紫微斗数十二宫">
+              <template v-for="cell in ziweiCells" :key="cell.key">
+                <div
+                  v-if="cell.center"
+                  class="ziwei-cell ziwei-cell--center"
+                  role="cell"
+                >
+                  <span class="ziwei-center__label">{{ cell.label }}</span>
+                  <span class="ziwei-center__value">{{ cell.value }}</span>
+                </div>
+                <div
+                  v-else
+                  class="ziwei-cell"
+                  :class="{ 'ziwei-cell--ming': cell.isMing, 'ziwei-cell--active': cell.active }"
+                  role="cell"
+                >
+                  <div class="ziwei-cell__top">
+                    <span class="ziwei-cell__stars">
+                      <template v-for="star in cell.stars" :key="star.name">
+                        <span class="ziwei-star" :class="star.hua ? `ziwei-star--${star.hua}` : ''">
+                          {{ star.name }}<small v-if="star.miaowang">{{ star.miaowang }}</small>
+                        </span>
+                      </template>
+                      <span v-if="cell.stars.length === 0 && cell.borrow.length" class="ziwei-star ziwei-star--borrow">
+                        借{{ cell.borrow.join('、') }}
+                      </span>
+                    </span>
+                    <span class="ziwei-cell__ganzhi">{{ cell.ganzhi }}</span>
+                  </div>
+                  <span v-if="cell.aux.length" class="ziwei-cell__aux">{{ cell.aux.join(' ') }}</span>
+                  <div class="ziwei-cell__bottom">
+                    <span class="ziwei-cell__name">
+                      {{ cell.name }}<small v-if="cell.isShen">（身）</small>
+                    </span>
+                    <span class="ziwei-cell__daxian">
+                      {{ cell.startAge }}-{{ cell.endAge }}<small v-if="cell.current"> 限</small>
+                    </span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+          <ul class="ziwei-legend">
+            <li v-for="item in ziweiSihua" :key="item.hua">
+              <span class="ziwei-legend__hua" :class="`ziwei-star--${item.hua}`">{{ item.hua }}</span>{{ item.star }}
+            </li>
+            <li class="ziwei-legend__note">大限当前：{{ ziwei.current_daxian ? `${ziwei.current_daxian.palace}宫 ${ziwei.current_daxian.start_age}-${ziwei.current_daxian.end_age}岁` : `${ziwei.qiyun_age}岁起限` }}</li>
+          </ul>
+          <p class="ziwei__source">据《紫微斗数全书》安星诀排盘：以农历生日安命身宫与五行局，十四主星、常用辅星与生年四化</p>
+        </div>
+
         <div v-if="ai.phase.value === 'idle'" class="analyze-action">
           <a-button
             type="primary"
@@ -242,13 +301,14 @@
           >
             详批命盘
           </a-button>
-          <p class="action-tip">解读每日有次数限制，请确认以上信息无误</p>
+          <p class="action-tip">解读每日有次数限制，会员登录不受限制；请确认以上信息无误</p>
         </div>
       </section>
     </transition>
 
     <!-- AI 分析 -->
     <div ref="analysisRef" class="analysis-anchor">
+      <AdSlot v-if="baziResult" slot="bazi_result" />
       <transition name="fade-slide" mode="out-in">
         <AiLoadingCard
           v-if="ai.phase.value === 'waiting'"
@@ -264,6 +324,7 @@
           :streaming="ai.phase.value === 'streaming'"
         />
       </transition>
+      <AdSlot v-if="ai.phase.value === 'done'" slot="reading_bottom" />
     </div>
   </div>
 </template>
@@ -276,6 +337,7 @@ import 'dayjs/locale/zh-cn';
 import http, { getErrorMessage, getServerMessage } from '../api/request';
 import { useAiStream } from '../composables/useAiStream';
 import AiLoadingCard from './common/AiLoadingCard.vue';
+import AdSlot from './common/AdSlot.vue';
 import AnalysisResult from './common/AnalysisResult.vue';
 import PageHero from './common/PageHero.vue';
 import {
@@ -377,6 +439,67 @@ const liangtouVerses = computed(() => {
 });
 
 const currentDayun = computed(() => chart.value?.current_dayun?.ganzhi || '');
+
+/* ---------- 紫微斗数 ---------- */
+const ziwei = computed(() => baziResult.value?.ziwei || null);
+
+const ZIWEI_GRID = [
+  ['巳', '午', '未', '申'],
+  ['辰', null, null, '酉'],
+  ['卯', null, null, '戌'],
+  ['寅', '丑', '子', '亥'],
+];
+
+const ziweiCells = computed(() => {
+  const pan = ziwei.value;
+  if (!pan) {
+    return [];
+  }
+  const byBranch = {};
+  pan.palaces.forEach((palace) => {
+    byBranch[palace.branch] = palace;
+  });
+  const current = pan.current_daxian;
+  const center = [
+    { key: 'c-ju', label: '五行局', value: pan.wuxing_ju },
+    { key: 'c-mz', label: '命主', value: pan.ming_zhu },
+    { key: 'c-sz', label: '身主', value: pan.shen_zhu },
+    { key: 'c-dx', label: '当前大限', value: current ? `${current.palace}宫` : '未起限' },
+  ];
+  const cells = [];
+  ZIWEI_GRID.forEach((row, rowIndex) => {
+    row.forEach((branch, colIndex) => {
+      if (branch) {
+        const palace = byBranch[branch];
+        cells.push({
+          key: branch,
+          name: palace.name,
+          ganzhi: palace.ganzhi,
+          stars: palace.main_stars,
+          aux: palace.aux_stars.map((s) => s.name),
+          borrow: palace.borrow?.stars || [],
+          isMing: palace.is_ming,
+          isShen: palace.is_shen,
+          startAge: palace.daxian.start_age,
+          endAge: palace.daxian.end_age,
+          active: palace.daxian.current,
+          center: false,
+        });
+      } else {
+        // 中间 2×2：从左上顺时针排入四项宫局信息
+        const order = { '1-1': 0, '1-2': 1, '2-2': 2, '2-1': 3 };
+        const item = center[order[`${rowIndex}-${colIndex}`]];
+        cells.push({ ...item, center: true });
+      }
+    });
+  });
+  return cells;
+});
+
+const ziweiSihua = computed(() => {
+  const sihua = ziwei.value?.sihua || {};
+  return ['禄', '权', '科', '忌'].filter((hua) => sihua[hua]).map((hua) => ({ hua, star: sihua[hua] }));
+});
 
 const dayunHint = computed(() => {
   const dayun = chart.value?.dayun;
@@ -892,6 +1015,227 @@ const fetchFenxi = async () => {
 
   .liangtou__liuqin {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ========== Ziwei chart ========== */
+.ziwei {
+  margin-bottom: 40px;
+}
+
+.ziwei__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+}
+
+.ziwei__title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 6px;
+  color: var(--text);
+}
+
+.ziwei__hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ziwei-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ziwei-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.ziwei-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 108px;
+  padding: 10px 10px 8px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.ziwei-cell--ming {
+  background: var(--accent-soft);
+}
+
+.ziwei-cell--active {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.ziwei-cell--center {
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 6px;
+  text-align: center;
+}
+
+.ziwei-center__label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+}
+
+.ziwei-center__value {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.ziwei-cell__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ziwei-cell__stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.ziwei-star {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.ziwei-star small {
+  margin-left: 1px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.ziwei-star--禄 { color: var(--accent); }
+.ziwei-star--权 { color: var(--cinnabar); }
+.ziwei-star--科 { color: #7f9c7a; }
+.ziwei-star--忌 { color: var(--text-muted); }
+.ziwei-star--borrow { font-weight: 400; color: var(--text-muted); }
+
+.ziwei-cell__ganzhi {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  writing-mode: vertical-rl;
+  letter-spacing: 1px;
+}
+
+.ziwei-cell__aux {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.ziwei-cell__bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.ziwei-cell__name {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.ziwei-cell--ming .ziwei-cell__name {
+  font-weight: 600;
+}
+
+.ziwei-cell__daxian {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ziwei-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ziwei-legend__hua {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+}
+
+.ziwei-legend__note {
+  margin-left: auto;
+}
+
+.ziwei__source {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .ziwei-grid {
+    min-width: 500px;
+  }
+
+  .ziwei-cell {
+    min-height: 92px;
+    padding: 8px 6px 6px;
+  }
+
+  .ziwei-star {
+    font-size: 12px;
+  }
+
+  .ziwei-cell__aux,
+  .ziwei-center__label {
+    font-size: 10px;
+  }
+
+  .ziwei-center__value {
+    font-size: 12px;
+  }
+
+  .ziwei-legend__note {
+    margin-left: 0;
   }
 }
 

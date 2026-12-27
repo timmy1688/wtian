@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends
 from fastapi.exceptions import HTTPException
 from pydantic import BaseModel
 
-from apps.ops.jishu import ji
+from apps.ops.jishu import ji, ji_duoge
 from suanfa.qigua import pai_gua, qi_gua
 from utils.access_limit import check_ip_access
-from utils.commom import chat, logger
+from utils.llm import chat
+from utils.logs import logger
 from utils.prompting import build_messages
 from utils.streaming import sse_response
 from .prompt import FOCUS_KEYS, normalize_focus, render_user_message
@@ -69,7 +70,7 @@ async def analyze_hexagram(request: AnalysisRequest, ip_check=Depends(check_ip_a
         return ip_check
     hexagram = rebuild_hexagram(request.hexagram_data)
     response = await chat.ainvoke(build_analysis_messages(request, hexagram))
-    await ji("xiangpi_gua")
+    await ji_duoge("xiangpi_gua", "member_xiangpi") if ip_check.get("member") else await ji("xiangpi_gua")
     return {
         "status": "success",
         "gender": request.gender,
@@ -89,4 +90,4 @@ async def analyze_hexagram_stream(request: AnalysisRequest, ip_check=Depends(che
         return ip_check
     hexagram = rebuild_hexagram(request.hexagram_data)
     return sse_response(build_analysis_messages(request, hexagram), tag="zhanbu",
-                        on_done=lambda: ji("xiangpi_gua"))
+                        on_done=(lambda: ji_duoge("xiangpi_gua", "member_xiangpi")) if ip_check.get("member") else (lambda: ji("xiangpi_gua")))

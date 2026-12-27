@@ -16,6 +16,8 @@
         <router-link :to="{ name: 'Gua' }" class="hero-btn hero-btn--ghost">起一卦</router-link>
       </div>
 
+      <AdSlot slot="home_top" />
+
       <!-- 鸣谢 -->
       <aside class="thanks" aria-label="鸣谢">
         <span class="seal thanks__seal" aria-hidden="true">鸣谢</span>
@@ -25,8 +27,8 @@
             并慷慨资助本站服务器费用，谨致谢忱。
           </p>
           <p class="thanks__donate">
-            如您认同本平台，欢迎自愿赞助，请邮件联系
-            <a :href="`mailto:${DONATE_EMAIL}?subject=问天赞助`" class="thanks__mail">{{ DONATE_EMAIL }}</a>
+            如您认同本平台，欢迎自愿赞助或洽谈广告位合作，请邮件联系
+            <a :href="`mailto:${DONATE_EMAIL}?subject=问天合作`" class="thanks__mail">{{ DONATE_EMAIL }}</a>
             · <a href="#sponsor-note" class="thanks__note-link" @click.prevent="scrollToSponsorNote">赞助说明</a>
           </p>
         </div>
@@ -68,11 +70,16 @@
         赞助与否不影响任何功能的使用，亦不附带任何命理服务或结果承诺。本站不属于慈善组织，赞助不是慈善捐赠，不开具捐赠票据。
         请勿通过邮件发送身份证号、银行卡号、密码等敏感信息；本站不会主动索要钱款，请谨防冒充本站的诈骗。
       </p>
+      <p id="ad-note" class="disclaimer__sponsor">
+        <strong>关于广告位：</strong>本站首页等位置开放广告位合作，按位协商，内容须合法合规，与本站调性相符。
+        有意向可通过上方邮箱联系洽谈，邮件请注明「广告位合作」。</p>
     </section>
   </div>
 </template>
 
 <script setup>
+import AdSlot from './common/AdSlot.vue';
+
 const DONATE_EMAIL = '593817844@qq.com';
 
 const scrollToSponsorNote = () => {
@@ -103,7 +110,7 @@ const tenets = [
   },
   {
     title: '以经为据',
-    desc: '解读只引《周易》《滴天髓》《穷通宝鉴》《鬼谷子两头钳》原文，有出处可查，不作杜撰。',
+    desc: '解读只引《周易》《滴天髓》《穷通宝鉴》《鬼谷子两头钳》《紫微斗数全书》原文，有出处可查，不作杜撰。',
   },
   {
     title: '以人为本',

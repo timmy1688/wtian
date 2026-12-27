@@ -138,12 +138,13 @@
             重新起卦
           </a-button>
         </div>
-        <p v-if="ai.phase.value === 'idle'" class="action-tip">解卦每日有次数限制</p>
+        <p v-if="ai.phase.value === 'idle'" class="action-tip">解卦每日有次数限制，会员登录不受限制</p>
       </section>
     </transition>
 
     <!-- 第三步：解读 -->
     <div ref="analysisRef" class="analysis-anchor">
+      <AdSlot v-if="hexagramData" slot="gua_result" />
       <transition name="fade-slide" mode="out-in">
         <AiLoadingCard
           v-if="ai.phase.value === 'waiting'"
@@ -159,6 +160,7 @@
           :streaming="ai.phase.value === 'streaming'"
         />
       </transition>
+      <AdSlot v-if="ai.phase.value === 'done'" slot="reading_bottom" />
     </div>
   </div>
 </template>
@@ -170,6 +172,7 @@ import { RedoOutlined } from '@ant-design/icons-vue';
 import http, { getErrorMessage } from '../api/request';
 import { useAiStream } from '../composables/useAiStream';
 import AiLoadingCard from './common/AiLoadingCard.vue';
+import AdSlot from './common/AdSlot.vue';
 import AnalysisResult from './common/AnalysisResult.vue';
 import HexagramFigure from './common/HexagramFigure.vue';
 import PageHero from './common/PageHero.vue';

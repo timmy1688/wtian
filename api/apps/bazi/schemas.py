@@ -29,6 +29,7 @@ class PaipanResponse(BaseModel):
     wuxing: dict
     chart: Optional[dict] = None
     liangtouqian: Optional[dict] = None  # 《鬼谷子两头钳》年干时干所取之格
+    ziwei: Optional[dict] = None  # 紫微斗数命盘（命身宫、十二宫、五行局、四化与大限）
 
 
 class FenxiRequest(BaseModel):
